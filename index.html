@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=34">
+  <link rel="stylesheet" href="css/styles.css?v=35">
 </head>
 <body>
   <header class="topbar">
@@ -87,6 +87,10 @@
         <button class="btn primary" id="play" aria-keyshortcuts="Space">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 7 5.5Z"/></svg>
           <span>Escuchar</span>
+        </button>
+        <button class="btn notes" id="play-notes" aria-label="Escuchar nota por nota" title="Escuchar nota por nota">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17.5" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="18.5" cy="6.5" r="2.6"/></svg>
+          <span>Nota por nota</span>
         </button>
         <button class="btn" id="download">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
@@ -294,6 +298,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 7 5.5Z"/></svg>
         <span>Escuchar</span>
       </button>
+      <button class="btn notes" id="ce-play-notes" aria-label="Escuchar nota por nota" title="Escuchar nota por nota">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17.5" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="18.5" cy="6.5" r="2.6"/></svg>
+        <span>Nota por nota</span>
+      </button>
       <button class="icon-btn" id="ce-clear" aria-label="Vaciar diagrama" title="Vaciar diagrama">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 4h4M8 7l.7 11.2a1.5 1.5 0 0 0 1.5 1.3h3.6a1.5 1.5 0 0 0 1.5-1.3L16 7M10.5 10.5v6M13.5 10.5v6"/></svg>
       </button>
@@ -381,11 +389,11 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/theory.js?v=30"></script>
-  <script src="js/render.js?v=30"></script>
-  <script src="js/audio.js?v=32"></script>
-  <script src="js/app.js?v=31"></script>
+  <script src="js/theory.js?v=31"></script>
+  <script src="js/render.js?v=31"></script>
+  <script src="js/audio.js?v=33"></script>
+  <script src="js/app.js?v=32"></script>
   <script src="js/library.js?v=33"></script>
-  <script src="js/composer.js?v=39"></script>
+  <script src="js/composer.js?v=40"></script>
 </body>
 </html>

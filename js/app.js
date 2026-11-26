@@ -56,6 +56,7 @@
 
   /* ---------- Rendering ---------- */
 
+  let boardPoints = [];
   function renderBoard() {
     const r = D.render(chord(), {
       rows: prefs.rows, colors: PALETTES.screen, showFingers: prefs.showFingers, showNotes: prefs.showNotes, labels: prefs.labels,
@@ -63,6 +64,7 @@
     });
     const board = $('board');
     board.innerHTML = r.svg;
+    boardPoints = r.points;
     const svg = board.querySelector('svg');
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', `Diagrama de ${state.name || 'acorde'}: ${describe()}`);
@@ -100,7 +102,7 @@
     if (!T.autoFinger(state.frets)) {
       const warn = document.createElement('span');
       warn.className = 'warn';
-      warn.textContent = 'Esta forma necesita más de 4 dedos';
+      warn.textContent = 'Esta forma no entra en una mano: necesita más de 4 dedos o un estiramiento muy grande';
       el.append(warn);
     }
   }
@@ -630,17 +632,51 @@
 
   /* ---------- Sound ---------- */
 
-  function play() {
-    const notes = state.frets.map((f, s) => (f >= 0 ? { m: inst().midi[s] + f, s } : null)).filter(Boolean);
-    if (!notes.length) { toast('Todas las cuerdas están apagadas'); return; }
-    // Ukulele is re-entrant, so strum in string order rather than by pitch.
-    window.Sound.strum(notes);
-    const b = $('play');
+  const sounding = () => state.frets.map((f, s) => (f >= 0 ? { m: inst().midi[s] + f, s } : null)).filter(Boolean);
+
+  function flash(b) {
     b.classList.remove('playing');
     void b.offsetWidth;
     b.classList.add('playing');
   }
+
+  function play() {
+    const notes = sounding();
+    if (!notes.length) { toast('Todas las cuerdas están apagadas'); return; }
+    // Ukulele is re-entrant, so strum in string order rather than by pitch.
+    window.Sound.strum(notes);
+    flash($('play'));
+  }
   $('play').addEventListener('click', play);
+
+  /** A ring that grows and fades on a string of a diagram, while its note sounds. */
+  function pulse(board, point) {
+    const svg = board.querySelector('svg');
+    if (!svg || !point) return;
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('class', 'pulse');
+    c.setAttribute('cx', point.x);
+    c.setAttribute('cy', point.y);
+    c.setAttribute('r', point.r + 4);
+    svg.append(c);
+    setTimeout(() => c.remove(), 650);
+  }
+
+  /** Play the notes one at a time and mark each on its diagram as it sounds. */
+  let noteTimers = [];
+  async function playEach(notes, board, points) {
+    const starts = await window.Sound.arpeggio(notes);
+    noteTimers.forEach(clearTimeout);
+    noteTimers = notes.map((n, i) => setTimeout(() => pulse(board, points()[n.s]), starts[i] * 1000));
+  }
+
+  function playNotes() {
+    const notes = sounding();
+    if (!notes.length) { toast('Todas las cuerdas están apagadas'); return; }
+    playEach(notes, $('board'), () => boardPoints);
+    flash($('play-notes'));
+  }
+  $('play-notes').addEventListener('click', playNotes);
 
   /* ---------- Favorites ---------- */
 
@@ -785,7 +821,7 @@
   /* ---------- Shared with the composer ---------- */
 
   window.App = {
-    toast, save, svgToPng, fontCss, slug, showView, savePrefs, prefs,
+    toast, save, svgToPng, fontCss, slug, showView, savePrefs, prefs, playEach,
     instrument: () => state.instrument,
     colors: () => PALETTES.screen,
     exportColors: () => PALETTES[prefs.bg],

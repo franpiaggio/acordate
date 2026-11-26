@@ -31,6 +31,7 @@ Acordate es un generador de diagramas de acordes. Tocas el diapasón, escuchas c
 
 **Escuchar**
 - El acorde suena con grabaciones reales de cada cuerda en tres intensidades, y cada cuerda suena mientras editas.
+- **Nota por nota** toca las cuerdas una por una, en el orden del diagrama, y marca en el diagrama cada nota mientras suena. Sirve para revisar que cada cuerda suene limpia. También está en el editor de acordes del compositor.
 
 **Descargar y compartir**
 - PNG en cuatro tamaños o SVG, con fondo claro, oscuro o transparente. La tipografía va incluida en el archivo.

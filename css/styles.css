@@ -246,6 +246,15 @@ h2, h3, p { margin: 0; }
 .btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
 .btn.playing svg { animation: pulse .5s var(--ease); }
 @keyframes pulse { 50% { transform: scale(.8); } }
+.btn.notes svg { fill: currentColor; stroke: none; }
+.btn.notes.playing svg circle { animation: note-step .4s var(--ease) both; transform-box: fill-box; transform-origin: center; }
+.btn.notes.playing svg circle:nth-child(2) { animation-delay: .4s; }
+.btn.notes.playing svg circle:nth-child(3) { animation-delay: .8s; }
+@keyframes note-step { 50% { transform: scale(.55); } }
+.btn.notes.playing svg { animation: none; }
+/* The note sounding right now, on the diagram */
+.pulse { fill: none; stroke: var(--accent); stroke-width: 3; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: note-ring .6s var(--ease) both; }
+@keyframes note-ring { from { opacity: 1; transform: scale(.85); } to { opacity: 0; transform: scale(1.5); } }
 
 /* ---------- Panel ---------- */
 .panel { display: flex; flex-direction: column; gap: 34px; padding-top: 6px; min-width: 0; }
@@ -613,6 +622,9 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
   .ce-name { font-size: 36px; }
   .ce-board { max-width: 240px; }
   .ce-fret { right: 0; }
+  .ce-foot { padding-inline: 18px; }
+  .ce-foot .btn.notes { width: 44px; padding: 0; justify-content: center; }
+  .ce-foot .btn.notes span { display: none; }
 }
 
 /* ---------- Toast ---------- */
@@ -659,6 +671,13 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
   .favs { padding: 8px 16px 48px; }
   .favs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .views button { padding: 7px 12px; }
+}
+
+/* Narrow phones: tighter bottom bar so all six actions fit */
+@media (max-width: 420px) {
+  .actions { padding: 6px; gap: 2px; }
+  .actions .btn { width: 40px; }
+  .actions .btn.primary { padding: 0 14px 0 12px; }
 }
 
 @media (max-width: 760px) {

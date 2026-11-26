@@ -775,6 +775,7 @@
 
   const dlg = $('chord-dialog');
   const ed = { frets: [], name: '', nameAuto: true, startFret: null, target: null };
+  let edPoints = [];
 
   function openEditor(barIndex) {
     const n = T.INSTRUMENTS[A.instrument()].strings.length;
@@ -808,9 +809,10 @@
       markRoot: p.markRoot, rootPc: root ? root.root : null, interactive: true,
     });
     $('ce-board').innerHTML = r.svg;
+    edPoints = r.points;
     $('ce-fret').textContent = r.base === 1 ? 'Cejuela' : `${r.base}fr`;
     const notes = ed.frets.map((f, s) => (f >= 0 ? T.noteName(T.INSTRUMENTS[A.instrument()].midi[s] + f) : null)).filter(Boolean);
-    const warn = T.autoFinger(ed.frets) ? '' : ' Necesita más de 4 dedos.';
+    const warn = T.autoFinger(ed.frets) ? '' : ' No entra en una mano.';
     $('ce-info').textContent = (notes.length ? notes.map(pretty).join('  ') : 'Sin notas') + warn;
     $('ce-info').classList.toggle('warn', !!warn);
     $('ce-save').disabled = !ed.name.trim() || !notes.length;
@@ -904,6 +906,10 @@
   $('ce-down').addEventListener('click', () => { ed.startFret = Math.min(20, D.windowStart(edChord(), A.prefs.rows) + 1); renderEditor(); });
   $('ce-clear').addEventListener('click', () => { ed.frets = ed.frets.map(() => 0); ed.startFret = null; ed.nameAuto = true; renderEditor(); });
   $('ce-play').addEventListener('click', () => S.strum(notesOf({ frets: ed.frets })));
+  $('ce-play-notes').addEventListener('click', () => {
+    const notes = notesOf({ frets: ed.frets });
+    if (notes.length) A.playEach(notes, $('ce-board'), () => edPoints);
+  });
   $('ce-cancel').addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 

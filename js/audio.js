@@ -308,6 +308,27 @@
     track(strumOn(ctx, master, notes, ctx.currentTime + 0.02, { gap }));
   }
 
+  /**
+   * One note after another in string order, each left ringing, to hear every string on its own.
+   * A new call cuts the previous one short. Resolves with each note's start, in seconds from now.
+   */
+  let arpVoices = [];
+  async function arpeggio(notes, gap = 0.4) {
+    await Promise.all([ready(), preload(notes, 900)]);
+    const now = ctx.currentTime;
+    arpVoices.forEach(v => {
+      try {
+        v.g.gain.cancelScheduledValues(now);
+        v.g.gain.setTargetAtTime(0, now, 0.03);
+        v.src.stop(now + 0.2);
+      } catch { /* already stopped */ }
+    });
+    const t0 = now + 0.03;
+    arpVoices = notes.map((n, i) => voice(ctx, master, midiOf(n), t0 + i * gap, 0.8, i === notes.length - 1 ? 2.6 : 1.4, stringOf(n)));
+    track(arpVoices);
+    return notes.map((_, i) => t0 + i * gap - now);
+  }
+
   async function pluck(midi, string) {
     await Promise.all([ready(600), preload([{ m: midi, s: string }], 600)]);
     track([voice(ctx, master, midi, ctx.currentTime + 0.01, 0.85, 2.6, string)]);
@@ -403,7 +424,7 @@
   }, { once: true });
 
   window.Sound = {
-    strum, pluck, ready, preload, strumAt, chuckAt, clickAt, stopAll, renderWav,
+    strum, arpeggio, pluck, ready, preload, strumAt, chuckAt, clickAt, stopAll, renderWav,
     setInstrument: id => { instrument = id; },
     now: () => context().currentTime,
   };

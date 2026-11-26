@@ -169,7 +169,12 @@
     }
 
     out.push('</svg>');
-    return { svg: out.join(''), width: W, height: H, base, rows };
+    // Where each sounding string shows on the diagram, so playback can mark it.
+    const points = chord.frets.map((f, s) => {
+      if (f < 0 || (f > 0 && !inWindow(f))) return null;
+      return f === 0 ? { x: sx(s), y: my, r: 7.5 } : { x: sx(s), y: fy(f), r: R };
+    });
+    return { svg: out.join(''), width: W, height: H, base, rows, points };
   }
 
   window.Diagram = { render, windowStart, rowCount, FONT };
