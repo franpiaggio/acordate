@@ -57,21 +57,21 @@
       'Dmaj7': ['xx0222', '---123'], 'Dsus2': ['xx0230', '---13-'], 'Dsus4': ['xx0233', '---134'],
       'E': ['022100', '-231--'], 'Em': ['022000', '-23---'], 'E7': ['020100', '-2-1--'], 'Em7': ['020000', '-2----'],
       'Emaj7': ['021100', '-312--'], 'Esus4': ['022200', '-234--'], 'E5': ['022xxx', '-12---'],
-      'F': ['133211', '134211'], 'Fmaj7': ['xx3210', '---321'], 'Fm': ['133111', '134111'],
+      'F': ['133211', '134211'], 'Fmaj7': ['xx3210', '--321-'], 'Fm': ['133111', '134111'],
       'G': ['320003', '21---3'], 'G7': ['320001', '32---1'], 'Gmaj7': ['320002', '32---1'], 'G6': ['320000', '21----'],
       'A': ['x02220', '--123-'], 'Am': ['x02210', '--231-'], 'A7': ['x02020', '--2-3-'], 'Am7': ['x02010', '--2-1-'],
       'Amaj7': ['x02120', '--213-'], 'Asus2': ['x02200', '--12--'], 'Asus4': ['x02230', '--123-'], 'A5': ['x022xx', '--12--'],
       'B7': ['x21202', '-213-4'], 'Bm': ['x24432', '-13421'], 'B': ['x24442', '-13331'], 'Bb': ['x13331', '-13331'],
       'Cm': ['x35543', '-13421'], 'C#': ['x46664', '-13331'], 'C#m': ['x46654', '-13421'], 'Eb': ['x68886', '-13331'],
       'F#': ['244322', '134211'], 'F#m': ['244222', '134111'], 'Gm': ['355333', '134111'], 'Ab': ['466544', '134211'],
-      'Abm': ['466444', '134111'], 'Gm7': ['353333', '131111'], 'Cm7': ['x35343', '-13141'], 'Bm7': ['x24232', '-13141'],
-      'F#m7': ['242222', '131111'], 'Fm7': ['131111', '131111'], 'Bb7': ['x13131', '-13141'], 'C#m7': ['x46454', '-13141'],
+      'Abm': ['466444', '134111'], 'Gm7': ['353333', '131111'], 'Cm7': ['x35343', '-13121'], 'Bm7': ['x24232', '-13121'],
+      'F#m7': ['242222', '131111'], 'Fm7': ['131111', '131111'], 'Bb7': ['x13131', '-13141'], 'C#m7': ['x46454', '-13121'],
       'F7': ['131211', '131211'], 'F#7': ['242322', '131211'], 'Bbmaj7': ['x13231', '-13241'], 'Bbm': ['x13321', '-13421'], 'Ebm': ['x68876', '-13421'],
     },
     ukulele: {
       'C': ['0003', '---3'], 'Cm': ['0333', '-111'], 'C7': ['0001', '---1'], 'Cmaj7': ['0002', '---2'],
       'D': ['2220', '123-'], 'Dm': ['2210', '231-'], 'D7': ['2223', '1112'],
-      'E': ['4442', '2341'], 'Em': ['0432', '-321'], 'E7': ['1202', '1-23'],
+      'E': ['4442', '2341'], 'Em': ['0432', '-321'], 'E7': ['1202', '12-3'],
       'F': ['2010', '2-1-'], 'Fm': ['1013', '1-24'],
       'G': ['0232', '-132'], 'Gm': ['0231', '-231'], 'G7': ['0212', '-213'],
       'A': ['2100', '21--'], 'Am': ['2000', '2---'], 'A7': ['0100', '-1--'], 'Am7': ['0000', '----'],
@@ -145,58 +145,107 @@
     return chordName(best.root, best.quality, best.root !== bass ? bass : null);
   }
 
-  /** Assign fingers 1-4 to a set of frets, using a first-finger barre when needed. */
-  function autoFinger(frets) {
-    const fingers = frets.map(() => '');
-    const fretted = frets.map((f, s) => ({ s, f })).filter(n => n.f > 0);
-    if (!fretted.length) return fingers;
-    const min = Math.min(...fretted.map(n => n.f));
+  /*
+   * Fingering: every way four fingers can hold the notes is tried and the most comfortable one
+   * wins. Fixed rules: a finger never sits on a lower fret than a lower-numbered finger, a finger
+   * holds several strings only as a barre on one fret, nothing under a barre is open, muted or
+   * lower, and fingers stretch at most one fret beyond one per fret. The cost then prefers fewer
+   * fingers, no pinky, the lower finger on the thicker string at a shared fret, no stretches, and
+   * barres only where they are the usual choice (the index across to the top strings, the ring
+   * across three strings in an A shape).
+   */
+  function fingering(frets) {
+    const notes = frets.map((f, s) => ({ s, f })).filter(x => x.f > 0).sort((a, b) => a.f - b.f || a.s - b.s);
+    if (!notes.length) return { fingers: frets.map(() => ''), cost: 0 };
+    const lo = notes[0].f, hi = notes[notes.length - 1].f;
+    if (hi - lo > 3) return null;
+    // With open strings ringing the hand sits in first position, one finger per fret.
+    const openPos = frets.includes(0) && hi <= 4;
+    const pick = new Array(notes.length);
+    let best = null;
 
-    // Each finger sits near its natural fret (index on the lowest one), never reusing a finger.
-    function place(notes, base, first) {
-      const groups = [];
-      notes.slice().sort((a, b) => a.f - b.f || a.s - b.s).forEach(n => {
-        const g = groups[groups.length - 1];
-        if (g && g.f === n.f) g.notes.push(n); else groups.push({ f: n.f, notes: [n] });
-      });
-      for (const mode of ['natural', 'merge', 'sequential']) {
-        const merge = mode === 'merge';
-        const out = {};
-        let last = first - 1;
-        for (const g of groups) {
-          const want = mode === 'sequential' ? first : Math.min(4, g.f - base + first);
-          const contiguous = g.notes[g.notes.length - 1].s - g.notes[0].s === g.notes.length - 1;
-          if (merge && g.notes.length > 1 && contiguous) {
-            last = Math.max(last + 1, want);
-            g.notes.forEach(n => { out[n.s] = last; });
-          } else {
-            g.notes.forEach(n => { last = Math.max(last + 1, want); out[n.s] = last; });
+    // Notes go from the lowest fret up; each new fret may only use fingers above those already down.
+    (function walk(i, floor, top) {
+      if (i === notes.length) {
+        const c = cost();
+        if (c != null && (!best || c < best.cost)) best = { cost: c, pick: pick.slice() };
+        return;
+      }
+      const fl = i > 0 && notes[i].f !== notes[i - 1].f ? top + 1 : floor;
+      for (let k = fl; k <= 4; k++) {
+        pick[i] = k;
+        walk(i + 1, fl, Math.max(top, k));
+      }
+    })(0, 1, 0);
+
+    function cost() {
+      const by = {};
+      notes.forEach((x, i) => (by[pick[i]] ||= []).push(x));
+      const used = Object.keys(by).map(Number).sort((a, b) => a - b);
+      const fretOf = k => by[k][0].f;
+      let c = used.length + (by[4] ? 0.6 : 0);
+      c += openPos ? Math.abs(used[0] - lo) * 0.5 : (used[0] - 1) * 1.5;
+      for (let a = 0; a < used.length; a++) {
+        for (let b = a + 1; b < used.length; b++) {
+          const i = used[a], j = used[b];
+          const gap = fretOf(j) - fretOf(i);
+          if (gap > j - i + 1) return null; // a stretch no hand makes
+          // Sharing a fret, the lower finger usually takes the thicker string.
+          if (!gap && Math.max(...by[i].map(x => x.s)) > Math.min(...by[j].map(x => x.s))) c += 1.5;
+        }
+        if (a + 1 < used.length) {
+          const i = used[a], j = used[a + 1];
+          const gap = fretOf(j) - fretOf(i), d = j - i;
+          if (gap > d) c += (gap - d) * (i >= 2 ? 2.5 : 1.5); // stretching, hardest past the middle finger
+          if (d - 1 > gap) c += (d - 1 - gap) * 0.6;           // a finger skipped for no reason
+        }
+      }
+      for (const k of used) {
+        const held = by[k];
+        if (held.length < 2) continue;
+        const f = held[0].f;
+        const from = held[0].s, to = held[held.length - 1].s;
+        const span = to - from + 1;
+        // The index barres anything; the ring up to four strings; middle and pinky only two.
+        if (span > (k === 1 ? 6 : k === 3 ? 4 : 2)) return null;
+        let holes = 0;
+        for (let s = from; s <= to; s++) {
+          if (frets[s] < f) return null;
+          if (frets[s] === f && !held.some(x => x.s === s)) return null;
+          if (frets[s] > f) {
+            if (k !== 1) return null; // only the index barres under other fingers
+            holes++;
           }
         }
-        if (last <= 4) return out;
+        // Past the barre the flat finger lies over the thinner strings: nothing else fits on that
+        // fret there, and open strings get muted.
+        for (let s = to + 1; s < frets.length; s++) if (frets[s] === f) return null;
+        const openAfter = frets.slice(to + 1).includes(0);
+        c += k === 1 ? 0.6 + (holes ? 1.2 : 0) : 2 + (span - 2) * 0.4 + (k !== 3 ? 0.8 : 0);
+        if (openAfter) c += span === 2 ? 1.2 : 4;
+        // Reaching past the tip of a long index barre to a thicker string.
+        if (k === 1 && span >= 3 && frets.slice(0, from).some(x => x > 0)) c += 2;
+        // A barre that also has to stretch from the finger behind it.
+        const prev = used[used.indexOf(k) - 1];
+        if (k !== 1 && prev && f - fretOf(prev) > k - prev) c += 2;
       }
-      return null;
+      return c;
     }
 
-    if (fretted.length <= 4) {
-      const out = place(fretted, min, 1);
-      if (out) {
-        for (const s in out) fingers[s] = String(out[s]);
-        return fingers;
-      }
-    }
-    const atMin = fretted.filter(n => n.f === min).map(n => n.s);
-    if (atMin.length < 2) return null;
-    const from = Math.min(...atMin), to = Math.max(...atMin);
-    for (let s = from; s <= to; s++) if (frets[s] < min) return null; // open or muted under the barre
-    const rest = fretted.filter(n => n.f !== min || n.s < from || n.s > to);
-    // Fingers above the barre start at 2.
-    const shifted = rest.length ? place(rest, min + 1, 2) : {};
-    if (!shifted) return null;
-    for (let s = from; s <= to; s++) if (frets[s] === min) fingers[s] = '1';
-    for (const s in shifted) fingers[s] = String(shifted[s]);
-    return fingers;
+    if (!best) return null;
+    const fingers = frets.map(() => '');
+    notes.forEach((x, i) => { fingers[x.s] = String(best.pick[i]); });
+    return { fingers, cost: best.cost };
   }
+
+  /** Fingers 1-4 for a set of frets, or null when one hand can't hold them. */
+  function autoFinger(frets) {
+    const r = fingering(frets);
+    return r ? r.fingers : null;
+  }
+
+  // Shapes harder than this to hold are left out of the search.
+  const MAX_COST = 7.2;
 
   /** Search playable voicings for a chord, one per neck position. */
   function findVoicings(root, quality, instrument, limit = 8) {
@@ -208,6 +257,9 @@
     const fifth = pc(root + 7);
     const required = [...tones].filter(t => !(t === fifth && q.iv.length >= 4));
     const found = new Map();
+    // Guitar power chords are root, fifth and octave on the bass strings.
+    const power = q.iv.length === 2 && n === 6;
+    const minPlayed = power ? 3 : Math.min(inst.minPlayed, n);
 
     for (let w = 1; w <= 12; w++) {
       const options = inst.midi.map(m => {
@@ -225,7 +277,7 @@
 
     function consider(frets) {
       const played = frets.map((f, i) => (f >= 0 ? i : -1)).filter(i => i >= 0);
-      if (played.length < Math.min(inst.minPlayed, n)) return;
+      if (played.length < minPlayed || (power && played[0] > 2)) return;
       if (played[played.length - 1] - played[0] + 1 !== played.length) return; // no muted string in the middle
       const notes = played.map(i => inst.midi[i] + frets[i]);
       const have = new Set(notes.map(pc));
@@ -234,8 +286,6 @@
       const fretted = frets.filter(f => f > 0);
       const spread = fretted.length ? Math.max(...fretted) - Math.min(...fretted) : 0;
       if (spread >= inst.span) return;
-      const fingers = autoFinger(frets);
-      if (!fingers) return;
       // A wide stretch is fine for a few fingers, not on top of a barre.
       if (spread >= 3 && fretted.length > 4) return;
       const key = frets.join(',');
@@ -244,8 +294,11 @@
       const opens = frets.filter(f => f === 0).length;
       // Mixing open strings with high positions is rarely playable.
       if (opens && Math.max(0, ...fretted) > 4) return;
+      const hand = fingering(frets);
+      if (!hand || hand.cost > MAX_COST) return;
+      const fingers = hand.fingers;
       const barre = fingers.filter(x => x === '1').length > 1;
-      const score = minF * 0.6 - played.length * 1.2 + (have.has(fifth) ? 0 : 1.5) + (barre ? 0.4 : 0) - opens * 0.3 + fretted.length * 0.1;
+      const score = minF * 0.6 - played.length * 1.2 + (have.has(fifth) ? 0 : 1.5) + (barre ? 0.4 : 0) - opens * 0.3 + hand.cost * 0.6;
       found.set(key, { frets, fingers, minF, score });
     }
 
@@ -348,6 +401,6 @@
     keyChords, romanIn,
     degree, hasSeventh,
     NOTES, INSTRUMENTS, QUALITIES, QUALITY_BY_ID, pc, noteName, parseNote, parseChordName, chordName,
-    detect, autoFinger, findVoicings, parseFrets, fretsCode, parseFingers, fingersCode,
+    detect, fingering, autoFinger, findVoicings, parseFrets, fretsCode, parseFingers, fingersCode,
   };
 })();

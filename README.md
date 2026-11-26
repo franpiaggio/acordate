@@ -19,7 +19,7 @@ Acordate es un generador de diagramas de acordes. Tocas el diapasón, escuchas c
 **Editar tocando el diagrama**
 - Un toque en una casilla pone una nota. Un toque sobre la cejuela alterna entre cuerda al aire y apagada.
 - Tocar una nota abre un menú para elegir el dedo (1 a 4, o T para el pulgar) o quitarla.
-- Los dedos se asignan solos, con cejilla cuando hace falta. Si la forma necesita más de cuatro dedos, la app lo avisa.
+- Los dedos se asignan solos, como los escribe un guitarrista: se prueban todas las formas de poner la mano y gana la más cómoda, con cejilla de índice o de anular donde es lo habitual. Si la forma no entra en una mano (más de cuatro dedos o un estiramiento muy grande), la app lo avisa.
 - El nombre del acorde se detecta a partir de las notas (C, Am7, D/F♯…), y puedes cambiarlo.
 
 **Dedos o grados**
@@ -27,7 +27,7 @@ Acordate es un generador de diagramas de acordes. Tocas el diapasón, escuchas c
 
 **Buscar acordes**
 - Escribe un acorde, como `F#m7`, o elige tónica y tipo entre 21 tipos.
-- Cada acorde trae varias posiciones a lo largo del mástil, con las formas abiertas más conocidas primero.
+- Cada acorde trae varias posiciones a lo largo del mástil, con las formas abiertas más conocidas primero. Las formas demasiado incómodas para una mano quedan afuera.
 
 **Escuchar**
 - El acorde suena con grabaciones reales de cada cuerda en tres intensidades, y cada cuerda suena mientras editas.
@@ -89,6 +89,12 @@ python3 -m http.server 4173
 
 Si abres `index.html` directo, sin servidor, todo funciona salvo las muestras de sonido: en ese caso suena un sintetizador.
 
+Para revisar todos los acordes (digitaciones de referencia y las posiciones de cada tónica y tipo en guitarra y ukelele):
+
+```bash
+node scripts/check-chords.js
+```
+
 ## Estructura
 
 ```
@@ -100,6 +106,7 @@ js/audio.js         reproducción con muestras y sintetizador de respaldo
 js/app.js           estado, interfaz, vistas, enlaces, descargas y favoritos
 js/composer.js      compositor: tonalidad, compases, reproducción y exportación
 js/library.js       biblioteca de progresiones por género
+scripts/            check-chords.js revisa la digitación y las notas de todos los acordes
 assets/guitar/      grabaciones por cuerda (trastes 0 a 12, tres intensidades) y su tabla de volumen
 assets/samples/     13 muestras de respaldo
 docs/               capturas para este README
